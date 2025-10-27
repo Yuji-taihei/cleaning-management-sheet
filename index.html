@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>清掃マネジメントシート</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --fg: #0f172a;
+    --muted: #64748b;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --primary: #2563eb;
+    --primary-2: #1d4ed8;
+    --danger: #b91c1c;
+    --emp-社員: rgba(59,130,246,0.18);
+    --emp-有期: rgba(168,85,247,0.18);
+    --emp-パート: rgba(34,197,94,0.18);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font-family: system-ui, -apple-system, Segoe UI, Roboto, "Hiragino Kaku Gothic ProN", "BIZ UDPGothic", "Noto Sans JP", "Helvetica Neue", Arial, sans-serif; }
+  .container { max-width: 1280px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 12px; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .btn { background: var(--primary); color: #fff; border: none; border-radius: 8px; padding: 8px 12px; cursor: pointer; font-size: 14px; }
+  .btn.secondary { background: #0f172a; }
+  .btn.ghost { background: #fff; color: var(--fg); border: 1px solid var(--border); }
+  .btn:hover { background: var(--primary-2); }
+  .btn.ghost:hover { background: #f1f5f9; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  @media (min-width: 1280px) { .grid { grid-template-columns: 1fr 1fr 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .card h2 { font-size: 16px; margin: 0 0 8px; }
+  input[type="text"], input[type="number"], input[type="time"], select, textarea {
+    border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font-size: 14px; background: #fff; color: var(--fg);
+  }
+  input[type="checkbox"] { transform: translateY(1px); }
+  label { font-size: 12px; color: var(--fg); }
+  .muted { color: var(--muted); font-size: 12px; }
+  .pill { display:inline-flex; align-items:center; gap:6px; padding: 2px 8px; border-radius: 999px; font-size: 12px; }
+  .pill.ok { background: #bbf7d0; color: #065f46; border: 1px solid #34d399; }
+  .pill.info { background: #bae6fd; color: #075985; border: 1px solid #7dd3fc; }
+  .list { display: grid; gap: 10px; max-height: 500px; overflow: auto; padding-right: 4px; }
+  .item { border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+  .item .row { justify-content: space-between; }
+  .danger { color: var(--danger); background: transparent; border: none; cursor: pointer; font-size: 12px; }
+  .danger:hover { text-decoration: underline; }
+  .w40 { width: 160px; }
+  .w24 { width: 96px; }
+  .w20 { width: 80px; }
+  .w60 { width: 240px; }
+  .flex-1 { flex: 1 1 auto; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab { padding: 6px 10px; border: 1px solid var(--border); border-radius: 999px; background: #fff; cursor: pointer; font-size: 12px; }
+  .tab.active { background: #e0e7ff; border-color: #c7d2fe; }
+  .timeline { border: 1px solid var(--border); border-radius: 12px; overflow: auto; }
+  .tl-grid { display: grid; }
+  .tl-header { background: #f1f5f9; position: sticky; top: 0; z-index: 2; }
+  .tl-cell { border-left: 1px solid var(--border); height: 40px; font-size: 10px; text-align: center; padding-top: 6px; }
+  .tl-name { background:#fff; position: absolute; left:0; top:0; width:200px; height:40px; z-index:1; border-right: 1px solid var(--border); font-weight: 600; padding: 6px; }
+  .tl-name.社員 { background: var(--emp-社員); }
+  .tl-name.有期 { background: var(--emp-有期); }
+  .tl-name.パート { background: var(--emp-パート); }
+  .tl-slot { border-left: 1px solid var(--border); height: 40px; background: #fff; }
+  .tl-slot.alt { background: #f8fafc; }
+  .clamp2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis; }
+  .bar { position: absolute; height: 30px; top: 5px; border-radius: 10px;
+         font-size: 12px; display: flex; align-items: center; padding: 0 8px;
+         overflow: hidden; text-overflow: ellipsis; color: #0a0a0a; z-index: 3; }
+  .bar > span { width: 100%; }
+  .kpi { display:flex; gap:8px; flex-wrap:wrap; }
+  .kpi .chip { background:#fff; border: 1px solid var(--border); border-radius:999px; padding:4px 10px; font-size:12px; }
+  .yen { font-variant-numeric: tabular-nums; text-align: left; }
+  .attr-wrap { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+  .attr { padding:4px 8px; border-radius:999px; border:1px solid var(--border); cursor:pointer; font-size:12px; background:#fff; }
+  .attr.selected { color:#0b0f19; font-weight:600; }
+  .legend { display:flex; flex-wrap:wrap; gap:8px; font-size:12px; }
+  .legend .legend-item { display:flex; align-items:center; gap:6px; }
+  .legend .swatch { width:16px; height:16px; border-radius:4px; border:1px solid rgba(0,0,0,.15); }
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,.5); display:none; align-items:center; justify-content:center; z-index: 50; }
+  .modal { background:#fff; width: min(1000px, 96vw); max-height: 90vh; border-radius: 14px; border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0,0,0,.2); display:flex; flex-direction:column; }
+  .modal-header { padding: 10px 12px; border-bottom: 1px solid var(--border); display:flex; align-items:center; justify-content: space-between; }
+  .modal-body { padding: 12px; overflow:auto; }
+  .table { width:100%; border-collapse: collapse; font-size: 13px; }
+  .table th, .table td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+  .table th { background:#f8fafc; position: sticky; top:0; }
+  .close { background:transparent; border:none; font-size: 18px; cursor:pointer; }
+  .print-toolbar { display:flex; gap:8px; align-items:center; }
+  @media (max-width: 640px){ .w60{width:100%} .w40{width:100%} }
+  @media print {
+    body { background:#fff; }
+    .print-hide, .btn, input, select, textarea, label, .danger { display:none !important; }
+    .container { max-width: 100%; padding: 0; }
+    .card { border: none; box-shadow: none; padding: 8px 12px; }
+    header.card { border-bottom: 1px solid #ddd; }
+    .timeline { border: 1px solid #ddd; }
+    .legend { page-break-inside: avoid; }
+    .kpi { margin: 6px 0; }
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header class="card">
+      <div class="row" style="justify-content: space-between; align-items: end;">
+        <div>
+          <h1>清掃マネジメントシート</h1>
+          <div class="sub">パターン（シート）切替 / 24hタイムライン（開始時刻可変） / 属性色 / 休憩 / 可用時間ベース人件費 + 社保 / 一覧確認 / 印刷</div>
+        </div>
+        <div class="row print-toolbar" style="gap:12px;">
+          <div class="row" style="gap:6px;">
+            <span class="muted">パターン:</span>
+            <div id="patternTabs" class="tabs"></div>
+            <button class="btn ghost" id="addPatternBtn">+ 新規シート</button>
+            <button class="btn ghost" id="dupPatternBtn">複製</button>
+            <button class="btn ghost" id="delPatternBtn">削除</button>
+          </div>
+          <label>開始時刻: <input id="startHour" class="w20" type="number" min="0" max="23" value="6"></label>
+          <button class="btn" id="autoAssignBtn">自動割当</button>
+          <button class="btn secondary" id="clearBtn">割当クリア</button>
+          <button class="btn ghost print-hide" id="exportSheetCsvBtn">CSV出力</button>
+          <button class="btn ghost print-hide" id="exportBtn">JSONエクスポート</button>
+          <label class="btn ghost print-hide" style="cursor:pointer;">インポート<input id="importInput" type="file" accept="application/json" style="display:none"></label>
+          <button class="btn ghost" id="printBtn">印刷</button>
+        </div>
+        <div class="kpi" id="kpiRow"></div>
+      </div>
+    </header>
+
+    <main class="grid" style="margin-top: 12px;">
+      <section class="card">
+        <div class="row" style="justify-content: space-between; align-items:center;">
+          <h2>従業員</h2>
+          <div class="row">
+            <button class="btn ghost" id="overviewEmpBtn">一覧確認</button>
+            <button class="btn ghost" id="addEmpBtn">+ 追加</button>
+          </div>
+        </div>
+        <div id="empList" class="list"></div>
+      </section>
+
+      <section class="card">
+        <div class="row" style="justify-content: space-between; align-items:center;">
+          <h2>作業</h2>
+          <div class="row">
+            <button class="btn ghost" id="overviewTaskBtn">一覧確認</button>
+            <button class="btn ghost" id="addTaskBtn">+ 追加</button>
+          </div>
+        </div>
+        <div id="taskSummary" class="kpi" style="margin-bottom:8px;"></div>
+        <div id="taskList" class="list"></div>
+      </section>
+
+      <section class="card">
+        <div class="row" style="justify-content: space-between; align-items:center;">
+          <h2>タイムライン（24h）</h2>
+          <div class="muted" id="tlRange"></div>
+        </div>
+        <div id="timeline" class="timeline"></div>
+      </section>
+
+      <section class="card" style="grid-column: 1 / -1;">
+        <div class="row" style="justify-content: space-between; align-items:center;">
+          <h2>人件費（可用時間ベース + 社保）</h2>
+          <div class="row" style="gap:12px; align-items:center;">
+            <div class="muted">基礎人件費＝可用時間合計 × 時給。社会保険チェック時は基礎×社保率を加算。</div>
+            <label>社保率(%)：<input id="socialRateInput" class="w24" type="number" min="0" max="1000" step="0.1"></label>
+          </div>
+        </div>
+        <div id="costTable"></div>
+      </section>
+
+      <section class="card" style="grid-column: 1 / -1;">
+        <h2>属性レジェンド</h2>
+        <div id="legend" class="legend"></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="modalBackdrop" class="modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <strong id="modalTitle">一覧確認</strong>
+        <button class="close" id="modalClose" title="閉じる">×</button>
+      </div>
+      <div class="modal-body">
+        <div id="modalContent"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  const ATTRS = ["トイレ","共用部","トイレ巡回","ごみ回収","補充","専用部","掃き掃除","巡回清掃","定期清掃","階段"];
+  const ATTR_COLORS = {
+    "トイレ":        { bg:"rgba(239,68,68,0.85)",  border:"#b91c1c" },
+    "共用部":        { bg:"rgba(16,185,129,0.85)", border:"#047857" },
+    "トイレ巡回":    { bg:"rgba(245,158,11,0.85)", border:"#b45309" },
+    "ごみ回収":      { bg:"rgba(99,102,241,0.85)", border:"#4f46e5" },
+    "補充":          { bg:"rgba(6,182,212,0.85)",  border:"#0e7490" },
+    "専用部":        { bg:"rgba(139,92,246,0.85)", border:"#6d28d9" },
+    "掃き掃除":      { bg:"rgba(34,197,94,0.85)",  border:"#15803d" },
+    "巡回清掃":      { bg:"rgba(249,115,22,0.85)", border:"#c2410c" },
+    "定期清掃":      { bg:"rgba(14,165,233,0.85)", border:"#0369a1" },
+    "階段":          { bg:"rgba(132,204,22,0.85)", border:"#4d7c0f" },
+  };
+  const DEFAULT_COLOR = { bg:"rgba(22,163,74,0.85)", border:"#166534" };
+  const BREAK_COLOR   = { bg:"rgba(148,163,184,0.9)", border:"#475569" };
+
+  const pad = (n) => String(n).padStart(2, '0');
+  const hhmm = (m) => `${pad(Math.floor(m/60))}:${pad(m%60)}`;
+  const toMin = (s) => { const [h,m] = s.split(':').map(Number); return h*60 + m; };
+  const overlap = (a1,a2,b1,b2)=> Math.max(a1,b1) < Math.min(a2,b2);
+  const uid = () => (crypto?.randomUUID?.() || Math.random().toString(36).slice(2,9));
+  const mod24 = (h) => ( (h % 24) + 24 ) % 24;
+
+  const LS_KEY = 'cleaning-scheduler-multipattern-v1';
+  const seedPattern = (name='シート1') => ({
+    id: uid(),
+    name,
+    employees: [
+      { id: uid(), name: '山田', rate: 1200, empType: '社員', socialIns: true,  available: [{start: 9*60, end: 18*60}] },
+      { id: uid(), name: '佐藤', rate: 1300, empType: '有期', socialIns: false, available: [{start: 8*60, end: 12*60}, {start:13*60, end:17*60}] },
+      { id: uid(), name: '鈴木', rate: 1250, empType: 'パート', socialIns: false, available: [{start:10*60, end:20*60}] },
+    ],
+    tasks: [
+      { id: uid(), title: 'A棟 共用部清掃', place: 'A-1F~3F', start: 9*60, end: 11*60, required: 1, notes: '', attrs: ["共用部"], isBreak: false },
+      { id: uid(), title: '昼休憩', place: '', start: 12*60, end: 13*60, required: 0, notes: '', attrs: [], isBreak: true },
+      { id: uid(), title: 'B棟 トイレ清掃', place: 'B-各階', start: 13*60, end: 15*60, required: 2, notes: '', attrs: ["トイレ"], isBreak: false },
+    ],
+    assignments: []
+  });
+
+  const seed = ()=>({
+    startHour: 6,
+    socialRate: 30,
+    patterns: [seedPattern('シート1')],
+    activePatternIndex: 0
+  });
+
+  let state = null;
+  try { state = JSON.parse(localStorage.getItem(LS_KEY)) || seed(); } catch { state = seed(); }
+  const save = () => localStorage.setItem(LS_KEY, JSON.stringify(state));
+
+  const patternTabsEl = document.getElementById('patternTabs');
+  const startHourEl = document.getElementById('startHour');
+  const tlRangeEl = document.getElementById('tlRange');
+  const empListEl = document.getElementById('empList');
+  const taskListEl = document.getElementById('taskList');
+  const timelineEl = document.getElementById('timeline');
+  const kpiRowEl = document.getElementById('kpiRow');
+  const costTableEl = document.getElementById('costTable');
+  const taskSummaryEl = document.getElementById('taskSummary');
+  const legendEl = document.getElementById('legend');
+  const modalBackdrop = document.getElementById('modalBackdrop');
+  const modalContent = document.getElementById('modalContent');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalClose = document.getElementById('modalClose');
+  const printBtn = document.getElementById('printBtn');
+  const socialRateInput = document.getElementById('socialRateInput');
+  const addPatternBtn = document.getElementById('addPatternBtn');
+  const dupPatternBtn = document.getElementById('dupPatternBtn');
+  const delPatternBtn = document.getElementById('delPatternBtn');
+
+  startHourEl.value = state.startHour;
+  socialRateInput.value = state.socialRate;
+  const cur = () => state.patterns[state.activePatternIndex];
+
+  function renderPatternTabs(){
+    patternTabsEl.innerHTML = '';
+    state.patterns.forEach((p, idx)=>{
+      const tab = document.createElement('button');
+      tab.className = 'tab' + (idx===state.activePatternIndex?' active':'');
+      tab.textContent = p.name;
+      tab.title = 'ダブルクリックで名称変更';
+      tab.addEventListener('click', ()=>{ state.activePatternIndex = idx; save(); renderAll(); });
+      tab.addEventListener('dblclick', ()=>{
+        const name = prompt('シート名を入力', p.name) || p.name;
+        p.name = name; save(); renderPatternTabs();
+      });
+      patternTabsEl.append(tab);
+    });
+  }
+
+  addPatternBtn.addEventListener('click', ()=>{
+    state.patterns.push(seedPattern(`シート${state.patterns.length+1}`));
+    state.activePatternIndex = state.patterns.length-1;
+    save(); renderAll();
+  });
+  dupPatternBtn.addEventListener('click', ()=>{
+    const p = cur();
+    const clone = JSON.parse(JSON.stringify(p));
+    clone.id = uid(); clone.name = p.name + '（複製）';
+    const idMap = new Map();
+    clone.employees.forEach(e=>{ idMap.set(e.id, uid()); e.id = idMap.get(e.id); });
+    clone.tasks.forEach(t=>{ t.id = uid(); });
+    clone.assignments.forEach(a=>{ a.id = uid(); a.empId = idMap.get(a.empId) || a.empId; });
+    state.patterns.push(clone);
+    state.activePatternIndex = state.patterns.length-1;
+    save(); renderAll();
+  });
+  delPatternBtn.addEventListener('click', ()=>{
+    if(state.patterns.length<=1){ alert('少なくとも1つのシートが必要です。'); return; }
+    if(!confirm('このシートを削除しますか？')) return;
+    state.patterns.splice(state.activePatternIndex,1);
+    state.activePatternIndex = Math.max(0, state.activePatternIndex-1);
+    save(); renderAll();
+  });
+
+  startHourEl.addEventListener('change', e=>{ state.startHour = Number(e.target.value||6); save(); renderTimeline(); });
+  socialRateInput.addEventListener('change', e=>{
+    let v = Number(e.target.value);
+    if(isNaN(v) || v < 0) v = 0;
+    if(v > 1000) v = 1000;
+    state.socialRate = v;
+    e.target.value = v;
+    save(); renderCost();
+  });
+  printBtn.addEventListener('click', ()=> window.print());
+
+  document.getElementById('addEmpBtn').addEventListener('click', ()=>{
+    cur().employees.push({ id: uid(), name: '新規', rate: 1200, empType:'パート', socialIns:false, available: [{start:9*60, end:18*60}] });
+    save(); renderEmployees(); renderTimeline(); renderCost();
+  });
+  document.getElementById('addTaskBtn').addEventListener('click', ()=>{
+    cur().tasks.push({ id: uid(), title: '新規作業', place: '', start: 9*60, end: 10*60, required: 1, notes: '', attrs: [], isBreak: false });
+    save(); renderTasks(); renderTimeline(); renderKPIs(); renderCost();
+  });
+  document.getElementById('clearBtn').addEventListener('click', ()=>{
+    cur().assignments = []; save(); renderTasks(); renderEmployees(); renderTimeline(); renderKPIs(); renderCost();
+  });
+  document.getElementById('autoAssignBtn').addEventListener('click', ()=>{ autoAssign(); });
+
+  document.getElementById('overviewEmpBtn').addEventListener('click', ()=> openOverview('emp'));
+  document.getElementById('overviewTaskBtn').addEventListener('click', ()=> openOverview('task'));
+  modalClose.addEventListener('click', closeModal);
+  modalBackdrop.addEventListener('click', (e)=>{ if(e.target===modalBackdrop) closeModal(); });
+
+  document.getElementById('exportBtn').addEventListener('click', ()=>{
+    const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `schedule-multipattern.json`; a.click();
+    URL.revokeObjectURL(url);
+  });
+  document.getElementById('exportSheetCsvBtn').addEventListener('click', ()=>{
+    const csv = buildCsvForSheet();
+    downloadText(csv, `${cur().name}.csv`);
+  });
+  document.getElementById('importInput').addEventListener('change', (ev)=>{
+    const file = ev.target.files?.[0]; if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      try {
+        const obj = JSON.parse(reader.result);
+        if(obj && obj.patterns){ state = obj; save(); renderAll(); }
+        else { alert('ファイル形式が異なります。'); }
+      } catch { alert('読み込みに失敗しました。'); }
+    };
+    reader.readAsText(file, 'utf-8');
+  });
+
+  function buildCsvForSheet(){
+    const assignedMap = collectAssignedByTask();
+    let rows = '作業名,場所,開始,終了,人数,割当人数,割当者,属性,休憩\n';
+    for(const t of cur().tasks){
+      const assigned = (assignedMap.get(t.id)||[]).map(id=>{
+        const e = cur().employees.find(x=>x.id===id);
+        return e? e.name: '?';
+      });
+      const line = [
+        t.title, t.place || '', hhmm(t.start), hhmm(t.end),
+        t.required, assigned.length, assigned.join(' '), (t.attrs||[]).join(' '), t.isBreak?'はい':'いいえ'
+      ].map(s=>`"${String(s).replace(/"/g,'""')}"`).join(',');
+      rows += `${line}\n`;
+    }
+    return rows;
+  }
+  function downloadText(text, filename){
+    const blob = new Blob([text], {type:'text/csv;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function renderLegend(){
+    legendEl.innerHTML = '';
+    const makeItem = (label, color)=>{
+      const item = document.createElement('div'); item.className = 'legend-item';
+      const sw = document.createElement('div'); sw.className='swatch';
+      sw.style.background = color.bg; sw.style.borderColor = color.border;
+      const sp = document.createElement('span'); sp.textContent = label;
+      item.append(sw, sp);
+      return item;
+    };
+    for(const k of ATTRS){ legendEl.append(makeItem(k, ATTR_COLORS[k]||DEFAULT_COLOR)); }
+    legendEl.append(makeItem('休憩', BREAK_COLOR));
+  }
+
+  function openOverview(kind){
+    modalContent.innerHTML = '';
+    modalTitle.textContent = kind==='emp' ? '従業員 一覧' : '作業 一覧';
+    modalBackdrop.style.display = 'flex';
+
+    if(kind==='emp'){
+      const table = document.createElement('table'); table.className='table';
+      const thead = document.createElement('thead');
+      thead.innerHTML = '<tr><th>氏名</th><th>区分</th><th>社保</th><th>時給</th><th>可用時間</th><th>合計(時:分)</th></tr>';
+      table.append(thead);
+      const tb = document.createElement('tbody');
+      for(const e of cur().employees){
+        const min = e.available.reduce((s,av)=>{ let d = av.end-av.start; if(d<0)d+=1440; return s+d; }, 0);
+        const availTxt = e.available.map(av=> `${hhmm(av.start)}~${hhmm(av.end)}`).join(' / ');
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${e.name}</td><td>${e.empType||''}</td><td>${e.socialIns?'はい':'いいえ'}</td>
+                        <td class="yen">${(e.rate||0).toLocaleString('ja-JP')}</td><td>${availTxt}</td><td>${Math.floor(min/60)}:${pad(min%60)}</td>`;
+        tb.append(tr);
+      }
+      table.append(tb);
+      modalContent.append(table);
+    } else {
+      const assignedMap = collectAssignedByTask();
+      const table = document.createElement('table'); table.className='table';
+      const thead = document.createElement('thead');
+      thead.innerHTML = '<tr><th>作業名</th><th>時間</th><th>人数</th><th>割当</th><th>属性</th><th>休憩</th></tr>';
+      table.append(thead);
+      const tb = document.createElement('tbody');
+      [...cur().tasks].sort((a,b)=>a.start-b.start).forEach(t=>{
+        const count = (assignedMap.get(t.id)?.length || 0);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${t.title || ''}</td>
+                        <td>${hhmm(t.start)}-${hhmm(t.end)}</td>
+                        <td>${t.required}</td>
+                        <td>${count}</td>
+                        <td>${(t.attrs||[]).join(' ')}</td>
+                        <td>${t.isBreak?'はい':'いいえ'}</td>`;
+        tb.append(tr);
+      });
+      table.append(tb);
+      modalContent.append(table);
+    }
+  }
+  function closeModal(){ modalBackdrop.style.display = 'none'; }
+
+  function renderEmployees(){
+    empListEl.innerHTML = '';
+    const byEmpAssignments = collectAssignmentsByEmp();
+    for(const e of cur().employees){
+      const wrap = document.createElement('div');
+      wrap.className = 'item';
+
+      const row1 = document.createElement('div'); row1.className='row';
+      const nameInput = el('input', {type:'text', value:e.name, className:'w40'});
+      nameInput.addEventListener('input', ev=>{ e.name = ev.target.value; save(); renderTasks(); renderTimeline(); renderCost(); });
+
+      const typeSel = document.createElement('select');
+      ['社員','有期','パート'].forEach(opt=>{
+        const o = document.createElement('option'); o.value = opt; o.textContent = opt; if(e.empType===opt) o.selected = true;
+        typeSel.append(o);
+      });
+      typeSel.addEventListener('change', ()=>{ e.empType = typeSel.value; save(); renderTimeline(); });
+
+      const social = document.createElement('label');
+      const cb = document.createElement('input'); cb.type='checkbox'; cb.checked = !!e.socialIns;
+      cb.addEventListener('change', ()=>{ e.socialIns = cb.checked; save(); renderCost(); });
+      social.append(cb, document.createTextNode(' 社会保険'));
+
+      const rateInput = el('input', {type:'number', value: e.rate || 1200, className:'w24'});
+      rateInput.addEventListener('change', ev=>{ e.rate = Number(ev.target.value||0); save(); renderCost(); });
+      const rateLbl = el('span', {className:'muted'}, '円/時');
+
+      const delBtn = el('button', {className:'danger'}, '削除');
+      delBtn.addEventListener('click', ()=>{ removeEmployee(e.id); });
+
+      row1.append(nameInput, typeSel, social, el('span',{},' 単価:'), rateInput, rateLbl, spacer(), delBtn);
+
+      const row2 = document.createElement('div'); row2.className='row';
+      row2.append(el('span', {className:'muted'}, '可用時間'));
+      const addAvBtn = el('button', {className:'btn ghost'}, '+ 追加');
+      addAvBtn.addEventListener('click', ()=>{ e.available.push({start:9*60, end:18*60}); save(); renderEmployees(); renderTimeline(); renderCost(); });
+      row2.append(spacer(), addAvBtn);
+
+      const avWrap = document.createElement('div'); avWrap.style.display='grid'; avWrap.style.gap='6px'; avWrap.style.marginTop='4px';
+      e.available.forEach((av, idx)=>{
+        const r = document.createElement('div'); r.className='row';
+        const s = el('input', {type:'time', value: hhmm(av.start)});
+        const t = el('input', {type:'time', value: hhmm(av.end)});
+        s.addEventListener('change', ev=>{ av.start = toMin(ev.target.value); save(); renderTimeline(); renderCost(); });
+        t.addEventListener('change', ev=>{ av.end = toMin(ev.target.value); save(); renderTimeline(); renderCost(); });
+        const rm = el('button', {className:'danger'}, '削除');
+        rm.addEventListener('click', ()=>{ e.available.splice(idx,1); save(); renderEmployees(); renderTimeline(); renderCost(); });
+        r.append(s, el('span',{},'~'), t, rm);
+        avWrap.append(r);
+      });
+
+      const row3 = document.createElement('div'); row3.style.marginTop='6px';
+      row3.append(el('div', {className:'muted'}, '本日の割当（休憩除く）/ 配置時間'));
+      const badgeWrap = document.createElement('div'); badgeWrap.style.display='flex'; badgeWrap.style.flexWrap='wrap'; badgeWrap.style.gap='6px';
+      const tasks = (byEmpAssignments.get(e.id)||[]).filter(t=> !t.isBreak);
+      const durations = tasks.map(t=> ((t.end - t.start + 1440)%1440));
+      const assignedMin = durations.reduce((a,b)=>a+b,0);
+      tasks.forEach((t)=>{
+        const sp = el('span', {className:'pill ok clamp2'}, `${t.title} ${hhmm(t.start)}-${hhmm(t.end)}`);
+        badgeWrap.append(sp);
+      });
+      const info = el('div', {className:'muted'}, `配置合計（休憩除く）: ${Math.floor(assignedMin/60)}時間${String(assignedMin%60).padStart(2,'0')}分`);
+      row3.append(badgeWrap, info);
+
+      wrap.append(row1, row2, avWrap, row3);
+      empListEl.append(wrap);
+    }
+  }
+
+  function renderTasks(){
+    taskListEl.innerHTML = '';
+    const assignedMap = collectAssignedByTask();
+    cur().tasks.sort((a,b)=> a.start-b.start);
+
+    let totalRemain = 0;
+    let totalDurationMin = 0;
+    let totalManMin = 0;
+
+    for(const t of cur().tasks){
+      if(!t.attrs) t.attrs = [];
+      if(typeof t.isBreak !== 'boolean') t.isBreak = false;
+
+      const wrap = el('div',{className:'item'});
+      const r1 = el('div',{className:'row'});
+      const title = el('input',{type:'text', value:t.title, className:'w60 clamp2'});
+      title.addEventListener('input', ev=>{ t.title = ev.target.value; save(); renderEmployees(); renderTimeline(); renderKPIs(); });
+      const place = el('input',{type:'text', value:t.place||'', placeholder:'場所', className:'w40 clamp2'});
+      place.addEventListener('input', ev=>{ t.place = ev.target.value; save(); });
+      const del = el('button',{className:'danger'}, '削除');
+      del.addEventListener('click', ()=>{ removeTask(t.id); });
+      r1.append(title, place, spacer(), del);
+
+      const r2 = el('div',{className:'row'});
+      const st = el('input',{type:'time', value: hhmm(t.start)});
+      const ed = el('input',{type:'time', value: hhmm(t.end)});
+      st.addEventListener('change', ev=>{ t.start = toMin(ev.target.value); save(); renderTasks(); renderTimeline(); renderKPIs(); });
+      ed.addEventListener('change', ev=>{ t.end = toMin(ev.target.value); save(); renderTasks(); renderTimeline(); renderKPIs(); });
+      const req = el('input',{type:'number', min:0, value:t.required, className:'w24'});
+      req.addEventListener('change', ev=>{ t.required = Number(ev.target.value||0); save(); renderTasks(); renderTimeline(); renderKPIs(); });
+      const breakLbl = el('label',{});
+      const brk = el('input', {type:'checkbox'}); brk.checked = !!t.isBreak;
+      brk.addEventListener('change', ()=>{ t.isBreak = brk.checked; save(); renderTasks(); renderTimeline(); });
+      breakLbl.append(brk, document.createTextNode(' 休憩'));
+      const notes = el('input',{type:'text', value:t.notes||'', placeholder:'メモ', className:'flex-1'});
+      notes.addEventListener('input', ev=>{ t.notes = ev.target.value; save(); });
+      r2.append(el('label',{},'開始:'), st, el('label',{},' 終了:'), ed, el('label',{},' 人数:'), req, breakLbl, notes);
+
+      const rAttr = document.createElement('div');
+      rAttr.className = 'attr-wrap';
+      ATTRS.forEach(a=>{
+        const chip = document.createElement('button');
+        chip.type = 'button'; chip.className = 'attr';
+        chip.textContent = a;
+        const selected = (t.attrs||[]).includes(a);
+        if(selected){
+          const c = ATTR_COLORS[a] || DEFAULT_COLOR;
+          chip.classList.add('selected');
+          chip.style.background = c.bg; chip.style.borderColor = c.border;
+        }
+        chip.addEventListener('click', ()=>{
+          const has = (t.attrs||[]).includes(a);
+          if(has){ t.attrs = t.attrs.filter(x=>x!==a); } else { (t.attrs||=[]).push(a); }
+          save(); renderTasks(); renderTimeline();
+        });
+        rAttr.append(chip);
+      });
+
+      const r3 = el('div',{});
+      const count = (assignedMap.get(t.id)?.length || 0);
+      const remain = Math.max(0, t.required - count);
+      totalRemain += t.isBreak ? 0 : remain;
+      const dur = ((t.end - t.start) + 1440) % 1440;
+      if(!t.isBreak){ totalDurationMin += dur; totalManMin += dur * (t.required||0); }
+
+      const info = el('span',{className:'muted'}, `割当: ${count} / ${t.required}${t.isBreak?'（休憩）':''}`);
+      const remainChip = el('span', {className:'pill info'}, `残り ${remain}`);
+      const sel = el('select',{});
+      sel.append(el('option', {value:''}, '従業員を選択'));
+      for(const e of cur().employees){ sel.append(el('option',{value:e.id}, e.name)); }
+      sel.addEventListener('change', ev=>{ const empId = ev.target.value; if(!empId) return; assign(t.id, empId); ev.target.value=''; });
+      r3.append(info, el('span',{style:'margin-left:8px;'},''), remainChip, el('span',{style:'margin-left:8px;'}, '追加:'), sel);
+
+      const r4 = el('div',{className:'row'});
+      r4.style.gap = '6px'; r4.style.flexWrap='wrap';
+      (assignedMap.get(t.id)||[]).forEach(empId => {
+        const e = cur().employees.find(x=>x.id===empId);
+        const c = document.createElement('span'); c.className='pill'; c.textContent = e? e.name : '?';
+        const x = document.createElement('button'); x.className='danger'; x.textContent='×';
+        x.addEventListener('click', ()=>{ unassign(t.id, empId); });
+        c.append(x); r4.append(c);
+      });
+
+      wrap.append(r1, r2, rAttr, r3, r4);
+      taskListEl.append(wrap);
+    }
+
+    if(taskSummaryEl){
+      const fmt = (m)=> `${Math.floor(m/60)}時間${String(m%60).padStart(2,'0')}分`;
+      taskSummaryEl.innerHTML = '';
+      taskSummaryEl.append(
+        chip(`残り必要人数 合計: ${totalRemain}`),
+        chip(`作業時間 合計（休憩除く）: ${fmt(totalDurationMin)}`),
+        chip(`総工数（人数考慮・休憩除く）: ${fmt(totalManMin)}`)
+      );
+    }
+
+    renderKPIs();
+  }
+
+  function renderTimeline(){
+    const startM = state.startHour*60;
+    const spanM = 24*60;
+    const endM = startM + spanM;
+    tlRangeEl.textContent = `${state.startHour}:00 ~ ${mod24(state.startHour+24)}:00（24h）`;
+
+    const ticks = []; for(let m=startM; m<=endM; m+=30) ticks.push(m);
+    const COL_W = 48;
+
+    timelineEl.innerHTML = '';
+    const header = document.createElement('div');
+    header.className = 'tl-grid tl-header';
+    header.style.position = 'relative';
+    header.style.gridTemplateColumns = `200px repeat(${ticks.length}, ${COL_W}px)`;
+    const nameHead = el('div',{className:'tl-cell', style:'text-align:left; font-weight:600; border-left:none; position:sticky; left:0; zIndex:2; background:#f1f5f9; width:200px;'}, '従業員');
+    header.append(nameHead);
+    ticks.forEach((m,i)=> {
+      const label = hhmm((m%1440+1440)%1440);
+      header.append(el('div',{className:'tl-cell', style: i%2? '' : 'background:#fff;'}, label));
+    });
+    timelineEl.append(header);
+
+    const body = document.createElement('div');
+    body.className = 'tl-grid';
+    body.style.gridTemplateColumns = `200px repeat(${ticks.length}, ${COL_W}px)`;
+    timelineEl.append(body);
+
+    const byEmpAssignments = collectAssignmentsByEmpSorted();
+
+    for(const e of cur().employees){
+      const rowWrapper = document.createElement('div');
+      rowWrapper.style.position = 'relative';
+      rowWrapper.style.gridColumn = `1 / ${ticks.length + 2}`;
+      rowWrapper.style.height = '40px';
+      body.append(rowWrapper);
+
+      const nameCell = el('div',{className:`tl-name clamp2 ${e.empType||''}`}, e.name);
+      rowWrapper.append(nameCell);
+
+      const slots = document.createElement('div');
+      slots.style.display = 'grid';
+      slots.style.gridTemplateColumns = `repeat(${ticks.length}, ${COL_W}px)`;
+      slots.style.position = 'absolute';
+      slots.style.left = '200px';
+      slots.style.top = '0';
+      slots.style.height = '40px';
+      for(let i=0;i<ticks.length;i++){
+        const cell = document.createElement('div');
+        cell.className = 'tl-slot' + (i%2?'':' alt');
+        slots.append(cell);
+      }
+      rowWrapper.append(slots);
+
+      for(const t of (byEmpAssignments.get(e.id)||[])){
+        const col = t.isBreak
+          ? BREAK_COLOR
+          : ((t.attrs && t.attrs[0] && ATTR_COLORS[t.attrs[0]]) || DEFAULT_COLOR);
+
+        const leftPx = Math.max(0, (t.start - startM + 1440) % 1440) / 30 * COL_W;
+        let dur = t.end - t.start; if(dur<0) dur += 1440;
+        const widthPx = Math.max(0, dur) / 30 * COL_W;
+        const bar = el('div',{className:'bar'});
+        bar.style.background = col.bg;
+        bar.style.border = `1px solid ${col.border}`;
+
+        const span = document.createElement('span');
+        span.className = 'clamp2';
+        span.textContent = `${t.title}${t.isBreak?'（休憩）':''} (${hhmm(t.start)}-${hhmm(t.end)})`;
+        bar.append(span);
+        bar.style.left = `${200 + leftPx}px`;
+        bar.style.width = `${widthPx}px`;
+        bar.style.top = `5px`;
+        rowWrapper.append(bar);
+      }
+    }
+  }
+
+  function renderKPIs(){
+    const assignedMap = collectAssignedByTask();
+    let remainTotal = 0, assignedTotal = 0, requiredTotal = 0;
+    for(const t of cur().tasks){
+      const count = (assignedMap.get(t.id)?.length || 0);
+      assignedTotal += t.isBreak ? 0 : count;
+      requiredTotal += t.isBreak ? 0 : t.required;
+      remainTotal += t.isBreak ? 0 : Math.max(0, t.required - count);
+    }
+    kpiRowEl.innerHTML = '';
+    kpiRowEl.append(
+      chip(`残り必要人数: ${remainTotal}`),
+      chip(`割当済み: ${assignedTotal}`),
+      chip(`必要合計: ${requiredTotal}`),
+    );
+  }
+  function chip(text){
+    const d = document.createElement('div');
+    d.className = 'chip';
+    d.textContent = text;
+    return d;
+  }
+
+  function renderCost(){
+    const rate = Number(state.socialRate)||0;
+    const table = document.createElement('div');
+    table.style.display = 'grid';
+    table.style.gridTemplateColumns = 'minmax(140px,1fr) 120px 100px 120px 120px 120px';
+    table.style.gap = '6px';
+
+    ['従業員','可用時間','時間数','基礎人件費',`社保(${rate}%)`,'合計'].forEach(h=>{
+      const c = document.createElement('div'); c.textContent = h; c.style.fontWeight='600'; table.append(c);
+    });
+
+    let totalAvailMin = 0, totalBase = 0, totalSoc = 0, totalAll = 0;
+
+    for(const e of cur().employees){
+      const minutes = e.available.reduce((sum,av)=>{
+        let d = av.end - av.start; if(d<0) d += 1440; return sum + d;
+      },0);
+      totalAvailMin += minutes;
+      const hours = minutes / 60;
+      const base = Math.round(hours * (e.rate||0));
+      const soc  = e.socialIns ? Math.round(base * rate / 100) : 0;
+      const all  = base + soc;
+      totalBase += base; totalSoc += soc; totalAll += all;
+
+      const fmtTime = `${Math.floor(minutes/60)}時間${String(minutes%60).padStart(2,'0')}分`;
+      [e.name, fmtTime, hours.toFixed(2), base.toLocaleString('ja-JP'), soc.toLocaleString('ja-JP'), all.toLocaleString('ja-JP')].forEach((v)=>{
+        const c = document.createElement('div'); c.textContent = v; c.className='yen'; table.append(c);
+      });
+    }
+
+    ['合計',
+      `${Math.floor(totalAvailMin/60)}時間${String(totalAvailMin%60).padStart(2,'0')}分`,
+      (totalAvailMin/60).toFixed(2),
+      totalBase.toLocaleString('ja-JP'),
+      totalSoc.toLocaleString('ja-JP'),
+      totalAll.toLocaleString('ja-JP')
+    ].forEach((v,i)=>{
+      const c = document.createElement('div'); c.textContent = v; if(i==0) c.style.fontWeight='700'; c.className='yen'; table.append(c);
+    });
+
+    costTableEl.innerHTML = '';
+    costTableEl.append(table);
+  }
+
+  function removeEmployee(id){
+    cur().employees = cur().employees.filter(e=>e.id!==id);
+    cur().assignments = cur().assignments.filter(a=>a.empId!==id);
+    save(); renderEmployees(); renderTasks(); renderTimeline(); renderKPIs(); renderCost();
+  }
+  function removeTask(id){
+    cur().tasks = cur().tasks.filter(t=>t.id!==id);
+    cur().assignments = cur().assignments.filter(a=>a.taskId!==id);
+    save(); renderTasks(); renderEmployees(); renderTimeline(); renderKPIs(); renderCost();
+  }
+  function assign(taskId, empId){
+    const exists = cur().assignments.some(a=>a.taskId===taskId && a.empId===empId);
+    if(!exists){ cur().assignments.push({id: uid(), taskId, empId}); save(); renderTasks(); renderEmployees(); renderTimeline(); renderKPIs(); renderCost(); }
+  }
+  function unassign(taskId, empId){
+    cur().assignments = cur().assignments.filter(a=>!(a.taskId===taskId && a.empId===empId));
+    save(); renderTasks(); renderEmployees(); renderTimeline(); renderKPIs(); renderCost();
+  }
+
+  function collectAssignedByTask(){
+    const map = new Map();
+    for(const a of cur().assignments){ if(!map.has(a.taskId)) map.set(a.taskId, []); map.get(a.taskId).push(a.empId); }
+    return map;
+  }
+  function collectAssignmentsByEmp(){
+    const map = new Map();
+    for(const a of cur().assignments){ if(!map.has(a.empId)) map.set(a.empId, []); const t = cur().tasks.find(x=>x.id===a.taskId); if(t) map.get(a.empId).push(t); }
+    return map;
+  }
+  function collectAssignmentsByEmpSorted(){
+    const m = collectAssignmentsByEmp();
+    for(const v of m.values()){ v.sort((x,y)=>x.start-y.start); }
+    return m;
+  }
+
+  function autoAssign(){
+    const next = [];
+    const empBusy = new Map();
+    for(const e of cur().employees) empBusy.set(e.id, []);
+
+    const orderedTasks = [...cur().tasks].filter(t=> !t.isBreak).sort((a,b)=> (a.start-b.start) || (b.required-a.required));
+
+    for(const a of cur().assignments){
+      next.push(a);
+      const t = cur().tasks.find(x=>x.id===a.taskId); if(!t) continue;
+      const arr = empBusy.get(a.empId); arr && arr.push({start:t.start, end:t.end});
+    }
+
+    const canWork = (emp, task)=>{
+      const timeOk = emp.available.some(av => {
+        let durT = task.end - task.start; if(durT<0) durT+=1440;
+        let durAv = av.end - av.start; if(durAv<0) durAv+=1440;
+        const within = (av.start <= task.start && (task.start + durT) <= (av.start + durAv));
+        return within;
+      });
+      if(!timeOk) return false;
+      const busy = empBusy.get(emp.id);
+      for(const b of busy){
+        if(overlap(b.start, b.end, task.start, task.end)) return false;
+      }
+      return true;
+    };
+
+    for(const t of orderedTasks){
+      const already = next.filter(a=>a.taskId===t.id).length;
+      let need = Math.max(0, t.required - already);
+      if(need<=0) continue;
+
+      const sortedEmps = [...cur().employees]
+        .map(e=>({e, span: e.available.reduce((s,v)=> s + ((v.end - v.start + 1440)%1440), 0)}))
+        .sort((x,y)=> x.span - y.span);
+
+      for(const {e} of sortedEmps){
+        if(need<=0) break;
+        if(canWork(e,t)){
+          next.push({id: uid(), taskId: t.id, empId: e.id});
+          empBusy.get(e.id).push({start:t.start, end:t.end});
+          need -= 1;
+        }
+      }
+    }
+
+    cur().assignments = dedupe(next);
+    save(); renderTasks(); renderEmployees(); renderTimeline(); renderKPIs(); renderCost();
+  }
+  function dedupe(arr){
+    const seen = new Set();
+    return arr.filter(a=>{ const k=a.taskId+'_'+a.empId; if(seen.has(k)) return false; seen.add(k); return true; });
+  }
+
+  function el(tag, attrs={}, text){
+    const n = document.createElement(tag);
+    for(const [k,v] of Object.entries(attrs||{})){
+      if(k==='style') n.setAttribute('style', v);
+      else if(k==='className') n.className = v; else if(k==='value') n.value = v; else n.setAttribute(k,v);
+    }
+    if(text!=null) n.textContent = text; return n;
+  }
+  function spacer(){ const s = document.createElement('div'); s.style.flex='1 1 auto'; return s; }
+
+  function renderAll(){ renderPatternTabs(); renderEmployees(); renderTasks(); renderTimeline(); renderKPIs(); renderCost(); renderLegend(); }
+  renderAll();
+})();
+</script>
+</body>
+</html>
